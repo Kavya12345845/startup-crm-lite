@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { FILTER_STATUSES as filters } from '../../constants';
 
 /**
  * @typedef {Object} FilterBarProps
@@ -14,7 +15,6 @@ import React, { useMemo } from 'react';
  * @returns {JSX.Element}
  */
 const FilterBar = ({ activeFilter, onFilterChange, leads }) => {
-  const filters = ['All', 'New', 'Contacted', 'Meeting Scheduled', 'Proposal Sent', 'Won', 'Lost'];
 
   // Calculate counts for each filter category
   const counts = useMemo(() => {

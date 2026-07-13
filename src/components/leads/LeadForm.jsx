@@ -1,35 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { LEAD_STATUSES as statuses, LEAD_SOURCES as sources } from '../../constants';
 
-/**
- * @typedef {Object} LeadFormData
- * @property {string} [id]
- * @property {string} name
- * @property {string} company
- * @property {string} email
- * @property {string} phone
- * @property {string} status
- * @property {string} source
- */
-
-/**
- * @typedef {Object} LeadFormProps
- * @property {LeadFormData} [initialData] - Optional data if editing an existing lead
- * @property {function(LeadFormData): void} onSubmit - Callback fired with valid form data
- * @property {function(): void} onCancel - Callback fired when cancel is clicked
- */
-
-/**
- * Form component for creating or editing a lead.
- * Includes built-in validation for required fields.
- * 
- * @param {LeadFormProps} props
- * @returns {JSX.Element}
- */
 const LeadForm = ({ initialData, onSubmit, onCancel }) => {
-  // Status and Source Options
-  const statuses = ['New', 'Contacted', 'Meeting Scheduled', 'Proposal Sent', 'Won', 'Lost'];
-  const sources = ['Website', 'Referral', 'LinkedIn', 'Cold Call', 'Email Campaign', 'Other'];
-
   // Form State
   const [formData, setFormData] = useState({
     name: '',

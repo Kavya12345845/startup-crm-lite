@@ -11,14 +11,14 @@ const FunnelChartCard = ({ data = [] }) => {
   const maxCount = data[0]?.count || 1;
 
   return (
-    <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 h-full flex flex-col">
+    <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 h-full flex flex-col transition-colors duration-200">
       <div className="mb-4">
-        <h3 className="text-white font-semibold text-base">Sales Conversion Funnel</h3>
-        <p className="text-slate-400 text-xs mt-0.5">Track stage conversion efficiency and funnel leakage.</p>
+        <h3 className="text-slate-800 dark:text-white font-semibold text-base transition-colors">Sales Conversion Funnel</h3>
+        <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5 transition-colors">Track stage conversion efficiency and funnel leakage.</p>
       </div>
 
       {!hasData ? (
-        <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">
+        <div className="flex-1 flex items-center justify-center text-slate-400 dark:text-slate-500 text-sm">
           No funnel data available
         </div>
       ) : (
@@ -55,17 +55,17 @@ const FunnelChartCard = ({ data = [] }) => {
                 />
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-white text-xs font-semibold">{stage.stage}</span>
-                    <span className="font-bold text-white text-xs">{stage.count} ({stage.convRate}%)</span>
+                    <span className="text-slate-800 dark:text-white text-xs font-semibold transition-colors">{stage.stage}</span>
+                    <span className="font-bold text-slate-800 dark:text-white text-xs transition-colors">{stage.count} ({stage.convRate}%)</span>
                   </div>
-                  <div className="text-slate-400 text-xs">
+                  <div className="text-slate-500 dark:text-slate-400 text-xs transition-colors">
                     {i === 0 ? (
                       <span>Conv. 100% from prev</span>
                     ) : (
                       <>
                         <span>Conv. {stage.convRate}% from prev</span>
                         {stage.dropOff > 0 && (
-                          <span className="text-red-400 ml-1">-{stage.dropOff}% drop-off</span>
+                          <span className="text-red-500 dark:text-red-400 ml-1">-{stage.dropOff}% drop-off</span>
                         )}
                       </>
                     )}

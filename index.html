@@ -10,11 +10,11 @@
       (function() {
         try {
           var localTheme = localStorage.getItem('startup-crm-theme');
-          if (localTheme === 'true' || localTheme === '"true"' || localTheme === 'dark' || localTheme === '"dark"') {
+          if (localTheme === 'true' || localTheme === 'dark') {
             document.documentElement.classList.add('dark');
-          } else if (localTheme === 'false' || localTheme === '"false"' || localTheme === 'light' || localTheme === '"light"') {
+          } else if (localTheme === 'false' || localTheme === 'light') {
             document.documentElement.classList.remove('dark');
-          } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
             document.documentElement.classList.add('dark');
           }
         } catch (e) {}

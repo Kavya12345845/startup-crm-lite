@@ -29,14 +29,14 @@ const PieChartCard = ({ data = [] }) => {
   const hasData = data.length > 0 && total > 0;
 
   return (
-    <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 h-full flex flex-col">
+    <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 h-full flex flex-col transition-colors duration-200">
       <div className="mb-1">
-        <h3 className="text-white font-semibold text-base">Pipeline Distribution</h3>
-        <p className="text-slate-400 text-xs mt-0.5">Lead split across sales pipeline stages.</p>
+        <h3 className="text-slate-800 dark:text-white font-semibold text-base transition-colors">Pipeline Distribution</h3>
+        <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5 transition-colors">Lead split across sales pipeline stages.</p>
       </div>
 
       {!hasData ? (
-        <div className="flex-1 flex items-center justify-center text-slate-500 text-sm py-16">
+        <div className="flex-1 flex items-center justify-center text-slate-400 dark:text-slate-500 text-sm py-16">
           No data available
         </div>
       ) : (
@@ -72,8 +72,8 @@ const PieChartCard = ({ data = [] }) => {
             </ResponsiveContainer>
             {/* Center label absolutely positioned */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-2xl font-bold text-white">{total}</span>
-              <span className="text-slate-400 text-xs">Total Leads</span>
+              <span className="text-2xl font-bold text-slate-800 dark:text-white transition-colors">{total}</span>
+              <span className="text-slate-500 dark:text-slate-400 text-xs transition-colors">Total Leads</span>
             </div>
           </div>
 
@@ -90,11 +90,11 @@ const PieChartCard = ({ data = [] }) => {
               >
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: entry.color }} />
-                  <span className="text-slate-300 text-xs">{entry.displayName || entry.name}</span>
+                  <span className="text-slate-600 dark:text-slate-300 text-xs transition-colors">{entry.displayName || entry.name}</span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className="font-semibold text-white text-xs">{entry.value}</span>
-                  <span className="text-slate-500 text-xs">({entry.percentage}%)</span>
+                  <span className="font-semibold text-slate-800 dark:text-white text-xs transition-colors">{entry.value}</span>
+                  <span className="text-slate-400 dark:text-slate-500 text-xs">({entry.percentage}%)</span>
                 </div>
               </div>
             ))}

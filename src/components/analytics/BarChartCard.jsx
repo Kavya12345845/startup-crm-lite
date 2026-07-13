@@ -30,10 +30,10 @@ const BarChartCard = ({ data = [] }) => {
   ];
 
   return (
-    <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 h-full flex flex-col">
+    <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 h-full flex flex-col transition-colors duration-200">
       <div className="mb-4">
-        <h3 className="text-white font-semibold text-base">Monthly Lead Growth</h3>
-        <p className="text-slate-400 text-xs mt-0.5">Total leads registered per month (last 6 months)</p>
+        <h3 className="text-slate-800 dark:text-white font-semibold text-base transition-colors">Monthly Lead Growth</h3>
+        <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5 transition-colors">Total leads registered per month (last 6 months)</p>
       </div>
 
       <div className="flex-1 w-full min-h-[220px]">
