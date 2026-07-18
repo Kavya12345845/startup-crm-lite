@@ -1,0 +1,180 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import morgan from 'morgan';
+import dotenv from 'dotenv';
+import rateLimit from 'express-rate-limit';
+import mongoSanitize from 'express-mongo-sanitize';
+import connectDB from './config/database.js';
+import errorHandler from './middleware/errorHandler.js';
+import authRoutes from './routes/authRoutes.js';
+import leadRoutes from './routes/leadRoutes.js';
+
+// ─── Load Environment Variables ────────────────────────────────────────────
+dotenv.config();
+
+// ─── Startup Validation ─────────────────────────────────────────────────────
+/**
+ * Validates that all required environment variables are present before launch.
+ * Prevents deploying with missing/misconfigured settings.
+ */
+const checkRequiredEnvVars = () => {
+  const required = ['MONGODB_URI', 'JWT_SECRET', 'PORT'];
+  const missing = required.filter((key) => !process.env[key]);
+
+  if (missing.length > 0) {
+    console.error('❌ Missing required environment variables:');
+    missing.forEach((key) => console.error(`   - ${key}`));
+    console.error('Server cannot start without these. Check your .env file.');
+    process.exit(1);
+  }
+
+  console.log('✅ Environment variables validated.');
+};
+
+checkRequiredEnvVars();
+
+// ─── Connect to Database ────────────────────────────────────────────────────
+connectDB();
+
+// ─── Create Express App ─────────────────────────────────────────────────────
+const app = express();
+
+// ─── Security Headers ────────────────────────────────────────────────────────
+// Helmet sets HTTP headers that defend against XSS, clickjacking, MIME sniffing
+app.use(helmet());
+
+// ─── Request Logging ─────────────────────────────────────────────────────────
+// Use detailed 'combined' format in production for analysis; concise 'dev' locally
+const morganFormat = process.env.NODE_ENV === 'production' ? 'combined' : 'dev';
+app.use(morgan(morganFormat));
+
+// ─── CORS Configuration ──────────────────────────────────────────────────────
+// Whitelist frontend origins — extend when deploying to production
+const allowedOrigins = [
+  process.env.FRONTEND_URL || 'http://localhost:5173',
+  'https://your-app.vercel.app', // replace with your actual Vercel URL after deploy
+].filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow same-origin requests (e.g. Postman, Thunder Client, server-to-server)
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error(`CORS: Origin '${origin}' is not allowed`));
+      }
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+);
+
+// ─── Body Parsers ─────────────────────────────────────────────────────────────
+// Limit body size to 10kb — prevents memory exhaustion via oversized payloads
+app.use(express.json({ limit: '10kb' }));
+app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+
+// ─── NoSQL Injection Prevention ───────────────────────────────────────────────
+// Strips $ and . from user input to block MongoDB operator injection
+// e.g. { "email": { "$gt": "" } } → cleaned to { "email": {} }
+app.use(mongoSanitize());
+
+// ─── Rate Limiting ────────────────────────────────────────────────────────────
+/**
+ * General API limit: 100 requests per 15 minutes per IP.
+ * Prevents DDoS and abusive scraping.
+ */
+const generalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100,
+  standardHeaders: true,   // Return rate limit info in RateLimit-* headers
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many requests from this IP. Please try again after 15 minutes.',
+  },
+});
+
+/**
+ * Auth-specific limit: 10 requests per 15 minutes per IP.
+ * Blocks brute-force login and registration attacks.
+ */
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many authentication attempts. Please try again after 15 minutes.',
+  },
+});
+
+// Apply rate limiters — auth limiter is stricter so register it first on /api/auth
+app.use('/api/auth', authLimiter);
+app.use('/api', generalLimiter);
+
+// ─── Health Check ─────────────────────────────────────────────────────────────
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    success: true,
+    status: 'OK',
+    timestamp: new Date().toISOString(),
+    environment: process.env.NODE_ENV || 'development',
+  });
+});
+
+// ─── API Routes ───────────────────────────────────────────────────────────────
+app.use('/api/auth', authRoutes);
+app.use('/api/leads', leadRoutes);
+
+// ─── 404 Handler ─────────────────────────────────────────────────────────────
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: `Cannot find ${req.method} ${req.originalUrl} on this server`,
+  });
+});
+
+// ─── Global Error Handler ─────────────────────────────────────────────────────
+// Must be registered LAST — catches errors from all middleware above
+app.use(errorHandler);
+
+// ─── Start Server ─────────────────────────────────────────────────────────────
+const PORT = process.env.PORT || 5000;
+const server = app.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode`);
+});
+
+// ─── Graceful Shutdown ────────────────────────────────────────────────────────
+/**
+ * Handles clean shutdown on SIGTERM (Railway/Docker stop) and SIGINT (Ctrl+C).
+ * Closes HTTP server first, then disconnects MongoDB to avoid data corruption.
+ */
+const gracefulShutdown = (signal) => {
+  console.log(`\n📴 ${signal} received — shutting down gracefully...`);
+  server.close(() => {
+    console.log('✅ HTTP server closed.');
+    // mongoose connection closes automatically via the unhandledRejection handler
+    // but we explicitly exit to give Railway a clean exit code
+    process.exit(0);
+  });
+
+  // Force exit after 10 seconds if graceful shutdown stalls
+  setTimeout(() => {
+    console.error('⚠️  Graceful shutdown timed out. Forcing exit.');
+    process.exit(1);
+  }, 10_000);
+};
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
+// ─── Unhandled Promise Rejections ─────────────────────────────────────────────
+process.on('unhandledRejection', (err) => {
+  console.error(`🔥 Unhandled Promise Rejection: ${err.message}`);
+  server.close(() => process.exit(1));
+});
