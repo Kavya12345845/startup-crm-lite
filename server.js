@@ -164,11 +164,26 @@ app.use((req, res) => {
 // Must be registered LAST — catches errors from all middleware above
 app.use(errorHandler);
 
-// ─── Start Server ─────────────────────────────────────────────────────────────
-const PORT = process.env.PORT || 5000;
-const server = app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode`);
-});
+// ─── Start Server with Automatic Port Resolution ────────────────────────────────
+const initialPort = parseInt(process.env.PORT || 5000, 10);
+let server;
+
+const startServer = (port) => {
+  const currentPort = parseInt(port, 10);
+  server = app.listen(currentPort, () => {
+    console.log(`🚀 Server running on port ${currentPort} in ${process.env.NODE_ENV || 'development'} mode`);
+  }).on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`⚠️ Port ${currentPort} is already in use. Trying port ${currentPort + 1}...`);
+      startServer(currentPort + 1);
+    } else {
+      console.error(`🔥 Server error: ${err.message}`);
+      process.exit(1);
+    }
+  });
+};
+
+startServer(initialPort);
 
 // ─── Graceful Shutdown ────────────────────────────────────────────────────────
 /**
@@ -177,12 +192,14 @@ const server = app.listen(PORT, () => {
  */
 const gracefulShutdown = (signal) => {
   console.log(`\n📴 ${signal} received — shutting down gracefully...`);
-  server.close(() => {
-    console.log('✅ HTTP server closed.');
-    // mongoose connection closes automatically via the unhandledRejection handler
-    // but we explicitly exit to give Railway a clean exit code
+  if (server) {
+    server.close(() => {
+      console.log('✅ HTTP server closed.');
+      process.exit(0);
+    });
+  } else {
     process.exit(0);
-  });
+  }
 
   // Force exit after 10 seconds if graceful shutdown stalls
   setTimeout(() => {
