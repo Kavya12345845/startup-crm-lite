@@ -1,16 +1,22 @@
 {
-<<<<<<< HEAD
-  "name": "startup-crm-backend",
+  "name": "startup-crm-lite",
   "version": "1.0.0",
-  "description": "Backend API for Startup CRM Lite",
+  "description": "Startup CRM Lite full-stack application",
   "main": "server.js",
+  "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
+    "dev:client": "vite",
+    "build": "vite build",
+    "lint": "eslint .",
+    "preview": "vite preview",
     "test": "echo \"No tests yet\" && exit 0"
   },
   "dependencies": {
+    "@tailwindcss/vite": "^4.3.1",
+    "axios": "^1.18.1",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.6",
     "dotenv": "^16.6.1",
@@ -20,29 +26,9 @@
     "express-validator": "^7.3.2",
     "helmet": "^7.2.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^8.24.1",
-    "morgan": "^1.11.0"
-  },
-  "devDependencies": {
-    "nodemon": "^3.1.14"
-  },
-  "author": "",
-  "license": "ISC",
-  "keywords": []
-=======
-  "name": "startup-crm-lite",
-  "private": true,
-  "version": "0.0.0",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "lint": "eslint .",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "@tailwindcss/vite": "^4.3.1",
     "lucide-react": "^1.21.0",
+    "mongoose": "^8.24.1",
+    "morgan": "^1.11.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-hot-toast": "^2.6.0",
@@ -59,7 +45,10 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.6.0",
+    "nodemon": "^3.1.14",
     "vite": "^8.1.0"
-  }
->>>>>>> 7e7c93486d72e10e9ebdfc09f5ad9b37e0af7722
+  },
+  "author": "",
+  "license": "ISC",
+  "keywords": []
 }
