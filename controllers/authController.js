@@ -1,6 +1,15 @@
 import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import { successResponse, errorResponse } from '../utils/apiResponse.js';
+import {
+  createFallbackUser,
+  findFallbackUserByEmail,
+  findFallbackUserById,
+  serializeFallbackUser,
+  isFallbackAuthMode,
+  setFallbackAuthMode,
+} from '../config/authStore.js';
 
 /**
  * Helper function to generate JWT token for a user.
@@ -25,25 +34,29 @@ export const register = async (req, res, next) => {
   try {
     const { name, email, password } = req.body;
 
-    // Check if user already exists
+    if (isFallbackAuthMode()) {
+      const user = await createFallbackUser({ name, email, password });
+      const token = generateToken(user._id);
+      return successResponse(res, { token, user: serializeFallbackUser(user) }, 'User registered successfully', 201);
+    }
+
     const emailExists = await User.findOne({ email });
     if (emailExists) {
       return errorResponse(res, 'Email already exists', 409);
     }
 
-    // Create new User document
     const user = await User.create({
       name,
       email,
       password,
     });
 
-    // Generate JWT token
     const token = generateToken(user._id);
-
-    // Return token and user (without password)
     return successResponse(res, { token, user }, 'User registered successfully', 201);
   } catch (error) {
+    if (error?.code === 'EMAIL_EXISTS') {
+      return errorResponse(res, 'Email already exists', 409);
+    }
     next(error);
   }
 };
@@ -57,30 +70,40 @@ export const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    // Rate Limiting Note: In a production environment, express-rate-limit should be registered
-    // before this endpoint to protect against brute force attacks.
+    if (isFallbackAuthMode()) {
+      const user = await findFallbackUserByEmail(email);
+      if (!user) {
+        return errorResponse(res, 'Invalid credentials', 401);
+      }
 
-    // Find user by email and explicitly select the password field
+      if (!user.isActive) {
+        return errorResponse(res, 'Account is deactivated', 403);
+      }
+
+      const isMatch = await bcrypt.compare(password, user.password);
+      if (!isMatch) {
+        return errorResponse(res, 'Invalid credentials', 401);
+      }
+
+      const token = generateToken(user._id);
+      return successResponse(res, { token, user: serializeFallbackUser(user) }, 'Login successful', 200);
+    }
+
     const user = await User.findOne({ email }).select('+password');
     if (!user) {
       return errorResponse(res, 'Invalid credentials', 401);
     }
 
-    // Verify account is active
     if (!user.isActive) {
       return errorResponse(res, 'Account is deactivated', 403);
     }
 
-    // Compare entered password with hashed password
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
       return errorResponse(res, 'Invalid credentials', 401);
     }
 
-    // Generate JWT token
     const token = generateToken(user._id);
-
-    // Remove password from returned user object (toJSON handles this automatically, but doing it explicitly)
     const userResponse = user.toJSON();
 
     return successResponse(res, { token, user: userResponse }, 'Login successful', 200);
@@ -96,7 +119,11 @@ export const login = async (req, res, next) => {
  */
 export const getProfile = async (req, res, next) => {
   try {
-    // req.user is attached by protect middleware
+    if (isFallbackAuthMode()) {
+      const user = await findFallbackUserById(req.user._id);
+      return successResponse(res, serializeFallbackUser(user), 'Profile retrieved successfully', 200);
+    }
+
     return successResponse(res, req.user, 'Profile retrieved successfully', 200);
   } catch (error) {
     next(error);
@@ -112,18 +139,42 @@ export const updateProfile = async (req, res, next) => {
   try {
     const { name, password, oldPassword } = req.body;
 
-    // Update name if provided
+    if (isFallbackAuthMode()) {
+      if (name) {
+        req.user.name = name;
+      }
+
+      if (password) {
+        if (!oldPassword) {
+          return errorResponse(res, 'Old password is required to change password', 400);
+        }
+
+        const user = await findFallbackUserById(req.user._id);
+        const isMatch = await bcrypt.compare(oldPassword, user.password);
+        if (!isMatch) {
+          return errorResponse(res, 'Incorrect old password', 400);
+        }
+
+        req.user.password = await bcrypt.hash(password, 10);
+      }
+
+      const updatedUser = await updateFallbackUser(req.user._id, {
+        name: req.user.name,
+        password: req.user.password,
+      });
+
+      return successResponse(res, serializeFallbackUser(updatedUser), 'Profile updated successfully', 200);
+    }
+
     if (name) {
       req.user.name = name;
     }
 
-    // If new password is provided, validate the old one first
     if (password) {
       if (!oldPassword) {
         return errorResponse(res, 'Old password is required to change password', 400);
       }
 
-      // Fetch user with password field since req.user has password excluded
       const user = await User.findById(req.user._id).select('+password');
       const isMatch = await user.comparePassword(oldPassword);
       
@@ -131,11 +182,9 @@ export const updateProfile = async (req, res, next) => {
         return errorResponse(res, 'Incorrect old password', 400);
       }
 
-      // Set new password (pre-save hook hashes this on save)
       req.user.password = password;
     }
 
-    // Save user changes (triggers pre-save hooks)
     const updatedUser = await req.user.save();
 
     return successResponse(res, updatedUser, 'Profile updated successfully', 200);

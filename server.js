@@ -9,24 +9,37 @@ import connectDB from './config/database.js';
 import errorHandler from './middleware/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
 import leadRoutes from './routes/leadRoutes.js';
+import { setFallbackAuthMode } from './config/authStore.js';
 
 // ─── Load Environment Variables ────────────────────────────────────────────
 dotenv.config();
 
 // ─── Startup Validation ─────────────────────────────────────────────────────
 /**
- * Validates that all required environment variables are present before launch.
- * Prevents deploying with missing/misconfigured settings.
+ * Validates required environment variables before launch.
+ * In development, missing values fall back to safe defaults so the app can boot locally.
  */
 const checkRequiredEnvVars = () => {
   const required = ['MONGODB_URI', 'JWT_SECRET', 'PORT'];
   const missing = required.filter((key) => !process.env[key]);
 
   if (missing.length > 0) {
-    console.error('❌ Missing required environment variables:');
-    missing.forEach((key) => console.error(`   - ${key}`));
-    console.error('Server cannot start without these. Check your .env file.');
-    process.exit(1);
+    if (process.env.NODE_ENV === 'production') {
+      console.error('❌ Missing required environment variables:');
+      missing.forEach((key) => console.error(`   - ${key}`));
+      console.error('Server cannot start without these. Check your .env file.');
+      process.exit(1);
+    }
+
+    if (!process.env.MONGODB_URI) {
+      process.env.MONGODB_URI = 'mongodb://127.0.0.1:27017/startup-crm-lite';
+    }
+    if (!process.env.JWT_SECRET) {
+      process.env.JWT_SECRET = 'dev-secret-key';
+    }
+    if (!process.env.PORT) {
+      process.env.PORT = '5000';
+    }
   }
 
   console.log('✅ Environment variables validated.');
@@ -35,7 +48,15 @@ const checkRequiredEnvVars = () => {
 checkRequiredEnvVars();
 
 // ─── Connect to Database ────────────────────────────────────────────────────
-connectDB();
+const initializeDatabase = async () => {
+  const connected = await connectDB();
+  if (!connected) {
+    console.warn('⚠️ Falling back to local auth mode because MongoDB is unavailable.');
+    setFallbackAuthMode(true);
+  }
+};
+
+initializeDatabase();
 
 // ─── Create Express App ─────────────────────────────────────────────────────
 const app = express();

@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import { errorResponse } from '../utils/apiResponse.js';
+import { findFallbackUserById, isFallbackAuthMode, serializeFallbackUser } from '../config/authStore.js';
 
 /**
  * Protect middleware
@@ -23,7 +24,21 @@ export const protect = async (req, res, next) => {
     // Verify JWT
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    // Find user in database
+    if (isFallbackAuthMode()) {
+      const user = await findFallbackUserById(decoded.id);
+      if (!user) {
+        return errorResponse(res, 'User belonging to this token no longer exists', 401);
+      }
+
+      if (!user.isActive) {
+        return errorResponse(res, 'Account is deactivated', 403);
+      }
+
+      req.user = serializeFallbackUser(user);
+      next();
+      return;
+    }
+
     const user = await User.findById(decoded.id).select('-password');
 
     if (!user) {
@@ -34,7 +49,6 @@ export const protect = async (req, res, next) => {
       return errorResponse(res, 'Account is deactivated', 403);
     }
 
-    // Attach user payload to req object
     req.user = user;
     next();
   } catch (error) {

@@ -1,9 +1,34 @@
 import axios from 'axios';
 import toast from 'react-hot-toast';
 
-// Create Axios instance utilizing base URL from Vite environment variables
+const getApiBaseUrl = () => {
+  const configuredUrl = typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL
+    ? import.meta.env.VITE_API_URL
+    : '';
+
+  if (!configuredUrl) {
+    return 'http://localhost:5000/api';
+  }
+
+  const trimmedUrl = configuredUrl.trim();
+  if (!trimmedUrl) {
+    return 'http://localhost:5000/api';
+  }
+
+  if (trimmedUrl.startsWith('/')) {
+    return trimmedUrl;
+  }
+
+  if (trimmedUrl.endsWith('/api')) {
+    return trimmedUrl;
+  }
+
+  return `${trimmedUrl.replace(/\/+$/, '')}/api`;
+};
+
+// Create Axios instance utilizing a normalized API base URL from Vite environment variables
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL: getApiBaseUrl(),
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
@@ -45,6 +70,7 @@ api.interceptors.response.use(
     }
 
     const { status } = error.response;
+    const backendMessage = error.response?.data?.message || 'Request failed';
 
     // Handle expired or invalid JWT token (401 Unauthorized)
     if (status === 401) {
