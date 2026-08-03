@@ -2,25 +2,21 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 
 const getApiBaseUrl = () => {
-  const configuredUrl = typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL
-    ? import.meta.env.VITE_API_URL
-    : '';
-
-  if (configuredUrl && configuredUrl.trim()) {
-    const trimmedUrl = configuredUrl.trim();
-    if (trimmedUrl.startsWith('/')) return trimmedUrl;
-    if (trimmedUrl.endsWith('/api')) return trimmedUrl;
-    return `${trimmedUrl.replace(/\/+$/, '')}/api`;
-  }
-
-  // Fallback depending on environment
-  const isProduction = typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.PROD;
   const isLocalhost = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
-  if (isProduction || !isLocalhost) {
+  // On production / Vercel (non-localhost), ALWAYS target the live Railway backend
+  if (!isLocalhost) {
+    const configuredUrl = typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL
+      ? import.meta.env.VITE_API_URL.trim()
+      : '';
+
+    if (configuredUrl && configuredUrl.startsWith('http')) {
+      return configuredUrl.endsWith('/api') ? configuredUrl : `${configuredUrl.replace(/\/+$/, '')}/api`;
+    }
     return 'https://startup-crm-production.up.railway.app/api';
   }
 
+  // Local development
   return 'http://localhost:5000/api';
 };
 
