@@ -6,24 +6,22 @@ const getApiBaseUrl = () => {
     ? import.meta.env.VITE_API_URL
     : '';
 
-  if (!configuredUrl) {
-    return 'http://localhost:5000/api';
+  if (configuredUrl && configuredUrl.trim()) {
+    const trimmedUrl = configuredUrl.trim();
+    if (trimmedUrl.startsWith('/')) return trimmedUrl;
+    if (trimmedUrl.endsWith('/api')) return trimmedUrl;
+    return `${trimmedUrl.replace(/\/+$/, '')}/api`;
   }
 
-  const trimmedUrl = configuredUrl.trim();
-  if (!trimmedUrl) {
-    return 'http://localhost:5000/api';
+  // Fallback depending on environment
+  const isProduction = typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.PROD;
+  const isLocalhost = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  if (isProduction || !isLocalhost) {
+    return 'https://startup-crm-production.up.railway.app/api';
   }
 
-  if (trimmedUrl.startsWith('/')) {
-    return trimmedUrl;
-  }
-
-  if (trimmedUrl.endsWith('/api')) {
-    return trimmedUrl;
-  }
-
-  return `${trimmedUrl.replace(/\/+$/, '')}/api`;
+  return 'http://localhost:5000/api';
 };
 
 // Create Axios instance utilizing a normalized API base URL from Vite environment variables
