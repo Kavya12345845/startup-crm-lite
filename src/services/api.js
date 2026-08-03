@@ -4,19 +4,28 @@ import toast from 'react-hot-toast';
 const getApiBaseUrl = () => {
   const isLocalhost = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
-  // On production / Vercel (non-localhost), ALWAYS target the live Railway backend
   if (!isLocalhost) {
-    const configuredUrl = typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL
+    let rawUrl = typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL
       ? import.meta.env.VITE_API_URL.trim()
       : '';
 
-    if (configuredUrl && configuredUrl.startsWith('http')) {
-      return configuredUrl.endsWith('/api') ? configuredUrl : `${configuredUrl.replace(/\/+$/, '')}/api`;
+    if (!rawUrl) {
+      rawUrl = 'https://startup-crm-lite-production-cb37.up.railway.app/api';
     }
-    return 'https://startup-crm-production.up.railway.app/api';
+
+    // Ensure URL has http:// or https:// protocol to prevent relative path concatenation
+    if (!rawUrl.startsWith('http://') && !rawUrl.startsWith('https://')) {
+      rawUrl = `https://${rawUrl}`;
+    }
+
+    // Ensure URL ends with /api
+    if (!rawUrl.endsWith('/api')) {
+      rawUrl = `${rawUrl.replace(/\/+$/, '')}/api`;
+    }
+
+    return rawUrl;
   }
 
-  // Local development
   return 'http://localhost:5000/api';
 };
 
