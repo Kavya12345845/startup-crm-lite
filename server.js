@@ -5,11 +5,17 @@ import morgan from 'morgan';
 import dotenv from 'dotenv';
 import rateLimit from 'express-rate-limit';
 import mongoSanitize from 'express-mongo-sanitize';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
 import connectDB from './config/database.js';
 import errorHandler from './middleware/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
 import leadRoutes from './routes/leadRoutes.js';
 import { setFallbackAuthMode } from './config/authStore.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // ─── Load Environment Variables ────────────────────────────────────────────
 dotenv.config();
@@ -76,6 +82,8 @@ const allowedOrigins = [
   process.env.FRONTEND_URL,
   'http://localhost:5173',
   'http://127.0.0.1:5173',
+  'http://localhost:4173',
+  'http://127.0.0.1:4173',
   'https://startup-crm-lite-eight-amber.vercel.app',
   'https://startup-crm-lite-eight-amber.vercel.app/',
 ].filter(Boolean);
@@ -160,6 +168,19 @@ app.get('/api/health', (req, res) => {
 // ─── API Routes ───────────────────────────────────────────────────────────────
 app.use('/api/auth', authRoutes);
 app.use('/api/leads', leadRoutes);
+
+// ─── Frontend Static Files ─────────────────────────────────────────────────
+const clientBuildPath = path.join(__dirname, 'dist');
+if (fs.existsSync(clientBuildPath)) {
+  app.use(express.static(clientBuildPath));
+
+  app.get(/^\/(?!api\/).*/, (req, res, next) => {
+    if (req.path.startsWith('/api')) {
+      return next();
+    }
+    res.sendFile(path.join(clientBuildPath, 'index.html'));
+  });
+}
 
 // ─── 404 Handler ─────────────────────────────────────────────────────────────
 app.use((req, res) => {

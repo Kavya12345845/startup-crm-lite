@@ -18,26 +18,32 @@ export const AuthProvider = ({ children }) => {
   // Initialize and check for stored session on component mount
   useEffect(() => {
     const restoreSession = async () => {
-      const storedToken = localStorage.getItem('crm-token');
-      if (storedToken) {
-        try {
-          setToken(storedToken);
-          const response = await authService.getProfile();
-          // response contains { success: true, data: user }
-          if (response.success && response.data) {
-            setUser(response.data);
-          } else {
-            // Invalid session
-            localStorage.removeItem('crm-token');
-            setToken(null);
-          }
-        } catch (error) {
-          console.error('[AuthContext] Failed to restore session:', error.message);
+      try {
+        const storedToken = localStorage.getItem('crm-token');
+        if (!storedToken) {
+          setToken(null);
+          setUser(null);
+          setIsLoading(false);
+          return;
+        }
+
+        setToken(storedToken);
+        const response = await authService.getProfile();
+        if (response?.success && response?.data) {
+          setUser(response.data);
+        } else {
           localStorage.removeItem('crm-token');
           setToken(null);
+          setUser(null);
         }
+      } catch (error) {
+        console.error('[AuthContext] Failed to restore session:', error?.message || error);
+        localStorage.removeItem('crm-token');
+        setToken(null);
+        setUser(null);
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     };
 
     restoreSession();
