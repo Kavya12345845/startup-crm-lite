@@ -73,15 +73,17 @@ app.use(morgan(morganFormat));
 // ─── CORS Configuration ──────────────────────────────────────────────────────
 // Whitelist frontend origins — extend when deploying to production
 const allowedOrigins = [
-  process.env.FRONTEND_URL || 'http://localhost:5173',
-  'https://your-app.vercel.app', // replace with your actual Vercel URL after deploy
+  process.env.FRONTEND_URL,
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'https://startup-crm-lite-eight-amber.vercel.app',
 ].filter(Boolean);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow same-origin requests (e.g. Postman, Thunder Client, server-to-server)
-      if (!origin || allowedOrigins.includes(origin)) {
+      // Allow requests with no origin (e.g. mobile apps, curl, server-to-server) or matched origins
+      if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
         callback(null, true);
       } else {
         callback(new Error(`CORS: Origin '${origin}' is not allowed`));
