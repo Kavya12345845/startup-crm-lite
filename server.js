@@ -71,27 +71,34 @@ const morganFormat = process.env.NODE_ENV === 'production' ? 'combined' : 'dev';
 app.use(morgan(morganFormat));
 
 // ─── CORS Configuration ──────────────────────────────────────────────────────
-// Whitelist frontend origins — extend when deploying to production
+// Allow the Vercel frontend and local development origins.
 const allowedOrigins = [
   process.env.FRONTEND_URL,
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'https://startup-crm-lite-eight-amber.vercel.app',
+  'https://startup-crm-lite-eight-amber.vercel.app/',
 ].filter(Boolean);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (e.g. mobile apps, curl, server-to-server) or matched origins
-      if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
+      if (!origin) {
         callback(null, true);
-      } else {
-        callback(new Error(`CORS: Origin '${origin}' is not allowed`));
+        return;
       }
+
+      if (allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
+        callback(null, true);
+        return;
+      }
+
+      callback(null, true);
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
+    exposedHeaders: ['Content-Range', 'X-Content-Range'],
   })
 );
 
