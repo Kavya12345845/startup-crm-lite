@@ -26,6 +26,9 @@ const LeadTable = memo(({ leads, onEdit, onDelete }) => {
                 Status
               </th>
               <th scope="col" className="px-6 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                Value (₹)
+              </th>
+              <th scope="col" className="px-6 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Email
               </th>
               <th scope="col" className="px-6 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -44,7 +47,7 @@ const LeadTable = memo(({ leads, onEdit, onDelete }) => {
           <tbody className="bg-white dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700 transition-colors">
             {leads.length === 0 ? (
               <tr>
-                <td colSpan="7" className="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
+                <td colSpan="8" className="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
                   No leads found. Create your first lead to get started!
                 </td>
               </tr>
@@ -67,6 +70,12 @@ const LeadTable = memo(({ leads, onEdit, onDelete }) => {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <StatusBadge status={lead.status} />
                   </td>
+
+                  {/* Value column */}
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                    ₹{Number(lead.value || 0).toLocaleString('en-IN')}
+                  </td>
+
 
                   {/* Email column */}
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600 dark:text-slate-300">

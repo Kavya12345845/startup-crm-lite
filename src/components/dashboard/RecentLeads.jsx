@@ -1,18 +1,6 @@
 import React from 'react';
-
-/**
- * @typedef {Object} Lead
- * @property {string} id - Lead identifier
- * @property {string} name - Lead name
- * @property {string} company - Company name
- * @property {string} status - Lead status
- * @property {string} dateAdded - Date the lead was added
- */
-
-/**
- * @typedef {Object} RecentLeadsProps
- * @property {Lead[]} leads - Array of lead objects
- */
+import { useNavigate } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 
 /**
  * Renders a table displaying the 5 most recent leads.
@@ -21,7 +9,8 @@ import React from 'react';
  * @returns {JSX.Element}
  */
 const RecentLeads = ({ leads }) => {
-  // Take only the last 5 leads (assuming array is chronologically sorted, or just slice the first 5 for display)
+  const navigate = useNavigate();
+  // Take only the last 5 leads
   const displayLeads = leads.slice(0, 5);
 
   /**
@@ -46,8 +35,14 @@ const RecentLeads = ({ leads }) => {
 
   return (
     <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden transition-colors duration-200">
-      <div className="p-6 border-b border-slate-200 dark:border-slate-700 transition-colors duration-200">
+      <div className="p-6 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center transition-colors duration-200">
         <h3 className="text-lg font-bold text-slate-800 dark:text-white">Recent Leads</h3>
+        <button
+          onClick={() => navigate('/leads')}
+          className="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 flex items-center gap-1 cursor-pointer"
+        >
+          View All <ArrowRight size={14} />
+        </button>
       </div>
       
       <div className="overflow-x-auto">
@@ -57,19 +52,24 @@ const RecentLeads = ({ leads }) => {
               <th scope="col" className="px-6 py-4">Name</th>
               <th scope="col" className="px-6 py-4">Company</th>
               <th scope="col" className="px-6 py-4">Status</th>
+              <th scope="col" className="px-6 py-4">Value (₹)</th>
               <th scope="col" className="px-6 py-4">Date Added</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
             {displayLeads.length === 0 ? (
               <tr>
-                <td colSpan="4" className="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
+                <td colSpan="5" className="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
                   No recent leads found.
                 </td>
               </tr>
             ) : (
               displayLeads.map((lead) => (
-                <tr key={lead.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors duration-200">
+                <tr 
+                  key={lead.id || lead._id} 
+                  onClick={() => navigate('/leads')}
+                  className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors duration-200 cursor-pointer"
+                >
                   <td className="px-6 py-4 font-medium text-slate-800 dark:text-slate-200">{lead.name}</td>
                   <td className="px-6 py-4">{lead.company}</td>
                   <td className="px-6 py-4">
@@ -77,8 +77,11 @@ const RecentLeads = ({ leads }) => {
                       {lead.status}
                     </span>
                   </td>
+                  <td className="px-6 py-4 font-semibold text-emerald-600 dark:text-emerald-400">
+                    ₹{Number(lead.value || 0).toLocaleString('en-IN')}
+                  </td>
                   <td className="px-6 py-4 text-slate-500 dark:text-slate-400">
-                    {new Date(lead.createdAt).toLocaleDateString()}
+                    {new Date(lead.createdAt || Date.now()).toLocaleDateString()}
                   </td>
                 </tr>
               ))

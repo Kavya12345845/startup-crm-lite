@@ -9,7 +9,8 @@ const LeadForm = ({ initialData, onSubmit, onCancel }) => {
     email: '',
     phone: '',
     status: 'New',
-    source: 'Website'
+    source: 'Website',
+    value: ''
   });
 
   // Validation Errors State
@@ -18,7 +19,15 @@ const LeadForm = ({ initialData, onSubmit, onCancel }) => {
   // Initialize form if editing
   useEffect(() => {
     if (initialData) {
-      setFormData(initialData);
+      setFormData({
+        name: initialData.name || '',
+        company: initialData.company || '',
+        email: initialData.email || '',
+        phone: initialData.phone || '',
+        status: initialData.status || 'New',
+        source: initialData.source || 'Website',
+        value: initialData.value !== undefined && initialData.value !== null ? initialData.value : ''
+      });
     }
   }, [initialData]);
 
@@ -55,7 +64,12 @@ const LeadForm = ({ initialData, onSubmit, onCancel }) => {
       return;
     }
 
-    onSubmit(formData);
+    const submissionData = {
+      ...formData,
+      value: formData.value === '' ? 0 : Number(formData.value) || 0
+    };
+
+    onSubmit(submissionData);
   };
 
   return (
@@ -111,20 +125,44 @@ const LeadForm = ({ initialData, onSubmit, onCancel }) => {
         {errors.email && <p className="mt-1 text-sm text-red-500 dark:text-red-400">{errors.email}</p>}
       </div>
 
-      {/* Phone Field */}
-      <div>
-        <label htmlFor="phone" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-          Phone Number
-        </label>
-        <input
-          type="tel"
-          id="phone"
-          name="phone"
-          value={formData.phone}
-          onChange={handleChange}
-          className="w-full px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-shadow bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-          placeholder="+1 (555) 000-0000"
-        />
+      {/* Phone & Value Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label htmlFor="phone" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+            Phone Number
+          </label>
+          <input
+            type="tel"
+            id="phone"
+            name="phone"
+            value={formData.phone}
+            onChange={handleChange}
+            className="w-full px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-shadow bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+            placeholder="+91 98765 43210"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="value" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+            Lead Value / Amount (₹)
+          </label>
+          <div className="relative">
+            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-500 dark:text-slate-400 font-medium">
+              ₹
+            </span>
+            <input
+              type="number"
+              id="value"
+              name="value"
+              min="0"
+              step="any"
+              value={formData.value}
+              onChange={handleChange}
+              className="w-full pl-8 pr-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-shadow bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+              placeholder="50000"
+            />
+          </div>
+        </div>
       </div>
 
       {/* Status & Source Row */}
@@ -175,12 +213,13 @@ const LeadForm = ({ initialData, onSubmit, onCancel }) => {
         </button>
         <button
           type="submit"
-          className="px-4 py-2 text-white bg-blue-600 dark:bg-blue-600 rounded-lg hover:bg-blue-700 dark:hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="px-4 py-2 text-white bg-blue-600 dark:bg-blue-600 rounded-lg hover:bg-blue-700 dark:hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
         >
           {initialData ? 'Update Lead' : 'Create Lead'}
         </button>
       </div>
     </form>
+
   );
 };
 

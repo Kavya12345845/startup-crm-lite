@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { Mail, Phone, Edit2, Trash2, Building2 } from 'lucide-react';
+import { Mail, Phone, Edit2, Trash2, Building2, IndianRupee } from 'lucide-react';
 import StatusBadge from './StatusBadge';
 
 /**
@@ -23,8 +23,12 @@ const LeadCard = memo(({ lead, onEdit, onDelete }) => {
         <StatusBadge status={lead.status} />
       </div>
 
-      {/* Card Body (Contact Info) */}
+      {/* Card Body (Contact Info & Money Value) */}
       <div className="flex-1 space-y-2 mb-6">
+        <div className="flex items-center text-sm font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg w-fit">
+          <IndianRupee size={14} className="mr-1 flex-shrink-0" />
+          <span>{Number(lead.value || 0).toLocaleString('en-IN')}</span>
+        </div>
         <div className="flex items-center text-sm text-slate-600 dark:text-slate-300">
           <Mail size={16} className="mr-2 text-slate-400 dark:text-slate-500 flex-shrink-0" />
           <a href={`mailto:${lead.email}`} className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors truncate">
@@ -40,6 +44,7 @@ const LeadCard = memo(({ lead, onEdit, onDelete }) => {
           </div>
         )}
       </div>
+
 
       {/* Card Footer (Actions) */}
       <div className="pt-4 border-t border-slate-100 dark:border-slate-700 flex justify-end space-x-2 mt-auto transition-colors duration-200">
