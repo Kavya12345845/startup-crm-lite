@@ -1,14 +1,20 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Users, BarChart2 } from 'lucide-react';
+import { LayoutDashboard, Users, BarChart2, Sun, Moon } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
+import DarkModeToggle from './common/DarkModeToggle';
 
 /**
  * Sidebar component supporting three responsive states:
  * - Mobile: Hidden (uses bottom bar navigation instead)
  * - Tablet: Collapsed left sidebar (icon only, w-20)
  * - Desktop: Full expanded left sidebar (icon + text labels, w-64)
+ * 
+ * Includes integrated Theme selector so the user can see and change selected theme directly from the menu.
  */
 const Sidebar = () => {
+  const { isDarkMode, toggleTheme } = useTheme();
+
   const navLinks = [
     { name: 'Dashboard', path: '/', icon: <LayoutDashboard size={20} /> },
     { name: 'Leads', path: '/leads', icon: <Users size={20} /> },
@@ -52,8 +58,31 @@ const Sidebar = () => {
         ))}
       </nav>
 
+      {/* Theme Selector Section inside Menu */}
+      <div className="p-3 lg:p-4 border-t border-slate-200 dark:border-slate-700">
+        <div 
+          onClick={toggleTheme}
+          title={isDarkMode ? 'Current Theme: Dark (Click to change)' : 'Current Theme: Light (Click to change)'}
+          className="flex items-center justify-center lg:justify-between px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700/50 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors duration-200 cursor-pointer"
+        >
+          <div className="flex items-center space-x-2.5">
+            {isDarkMode ? (
+              <Moon size={18} className="text-amber-300" />
+            ) : (
+              <Sun size={18} className="text-amber-500" />
+            )}
+            <span className="hidden lg:inline text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {isDarkMode ? 'Dark Theme' : 'Light Theme'}
+            </span>
+          </div>
+          <div className="hidden lg:block">
+            <DarkModeToggle />
+          </div>
+        </div>
+      </div>
+
       {/* Sidebar Footer */}
-      <div className="p-4 border-t border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 text-center transition-colors duration-200">
+      <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 text-center transition-colors duration-200">
         <span className="lg:hidden">©</span>
         <span className="hidden lg:inline">&copy; 2026 CRM Lite</span>
       </div>

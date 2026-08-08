@@ -75,7 +75,7 @@ const ProtectedLayout = () => {
         </div>
 
         {/* Mobile Sticky Bottom Bar (visible only on mobile: flex md:hidden) */}
-        <nav className="fixed bottom-0 inset-x-0 h-16 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 flex md:hidden items-center justify-around z-40 px-4 transition-colors duration-200 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+        <nav className="fixed bottom-0 inset-x-0 h-16 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 flex md:hidden items-center justify-around z-40 px-2 transition-colors duration-200 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
           <NavLink
             to="/"
             className={({ isActive }) =>
@@ -111,6 +111,12 @@ const ProtectedLayout = () => {
             <BarChart2 size={20} />
             <span className="text-[10px] mt-1 font-medium">Analytics</span>
           </NavLink>
+
+          {/* Theme Toggle item in mobile menu */}
+          <div className="flex flex-col items-center justify-center flex-1 py-1.5 min-h-[44px] min-w-[44px]">
+            <DarkModeToggle />
+            <span className="text-[10px] mt-1 font-medium text-slate-500 dark:text-slate-400">Theme</span>
+          </div>
         </nav>
 
       </main>
